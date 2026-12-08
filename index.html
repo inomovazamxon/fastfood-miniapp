@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Fastfood menyu</title>
+<title>Fastfood</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
@@ -13,6 +13,7 @@
     --hint: var(--tg-theme-hint-color, #8a8f98);
     --accent: var(--tg-theme-button-color, #f2711c);
     --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: #e53935; --ok: #2fa84f;
     --nav-h: 62px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -20,22 +21,22 @@
          background: var(--bg2); color: var(--text); padding-bottom: calc(var(--nav-h) + 80px); }
   header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 14px;
            display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #backBtn { display: none; border: 0; background: var(--bg2); color: var(--text); border-radius: 50%;
-             width: 34px; height: 34px; font-size: 18px; cursor: pointer; }
+             width: 34px; height: 34px; font-size: 18px; cursor: pointer; flex: none; }
   main { padding: 12px; }
+  h3 { font-size: 15px; margin: 18px 4px 8px; }
   .hint { color: var(--hint); font-size: 13px; margin: 2px 4px 12px; }
+  .banner { background: #fff3e0; color: #8a4b00; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .cat { border: 0; background: var(--bg); color: var(--text); border-radius: 16px; padding: 18px 10px;
          display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; text-align: center; }
   .cat .ico { font-size: 44px; line-height: 1; }
   .cat .cname { font-weight: 600; font-size: 15px; }
   .cat .ccount { color: var(--hint); font-size: 12px; }
-  .pill { background: var(--accent); color: var(--accent-text); border-radius: 10px; padding: 1px 8px;
-          font-size: 11px; font-weight: 700; }
+  .pill { background: var(--accent); color: var(--accent-text); border-radius: 10px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
   .card { background: var(--bg); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
-  .pic { aspect-ratio: 4 / 3; background: var(--bg2); display: flex; align-items: center; justify-content: center;
-         font-size: 46px; }
+  .pic { aspect-ratio: 4 / 3; background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 46px; }
   .pic img { width: 100%; height: 100%; object-fit: cover; }
   .info { padding: 8px 10px 10px; display: flex; flex-direction: column; flex: 1; }
   .name { font-weight: 600; font-size: 14px; line-height: 1.25; }
@@ -43,18 +44,19 @@
   .price { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
   .add { border: 0; border-radius: 10px; padding: 9px; font-size: 14px; font-weight: 600; width: 100%;
          background: var(--accent); color: var(--accent-text); cursor: pointer; }
-  .qty { display: flex; align-items: center; justify-content: space-between; background: var(--bg2);
-         border-radius: 10px; }
-  .qty button { border: 0; background: transparent; color: var(--accent); font-size: 22px; width: 40px; height: 36px;
-                cursor: pointer; }
+  .qty { display: flex; align-items: center; justify-content: space-between; background: var(--bg2); border-radius: 10px; }
+  .qty button { border: 0; background: transparent; color: var(--accent); font-size: 22px; width: 40px; height: 36px; cursor: pointer; }
   .qty span { font-weight: 700; min-width: 18px; text-align: center; }
+  .hscroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 6px; scrollbar-width: none; }
+  .hscroll .card { min-width: 150px; max-width: 150px; }
   .empty { color: var(--hint); text-align: center; padding: 40px 10px; }
   .box { background: var(--bg); border-radius: 14px; padding: 4px 14px; margin-bottom: 12px; }
   .row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--bg2); }
   .row:last-child { border-bottom: 0; }
   .row .grow { flex: 1; min-width: 0; }
-  .row .sub { color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .sub { color: var(--hint); font-size: 12px; margin-top: 2px; }
   .row .qty { width: 112px; flex: none; }
+  .click { cursor: pointer; }
   .total { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; padding: 14px 0; }
   .profile-head { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 14px; }
   .avatar { width: 84px; height: 84px; border-radius: 50%; background: var(--accent); color: var(--accent-text);
@@ -63,39 +65,59 @@
   .pname { font-size: 19px; font-weight: 700; }
   .puser { color: var(--hint); font-size: 14px; }
   label { display: block; font-size: 12px; color: var(--hint); margin: 12px 0 4px; }
-  input { width: 100%; border: 0; border-radius: 10px; padding: 11px 12px; font-size: 15px; background: var(--bg2);
-          color: var(--text); outline: none; }
+  input, select, textarea { width: 100%; border: 0; border-radius: 10px; padding: 11px 12px; font-size: 15px; background: var(--bg2);
+          color: var(--text); outline: none; font-family: inherit; }
+  textarea { min-height: 110px; resize: vertical; }
+  .search { margin-bottom: 4px; background: var(--bg); }
   .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 600;
          background: var(--bg); color: var(--text); text-align: left; cursor: pointer; margin-bottom: 8px; }
   .btn.primary { background: var(--accent); color: var(--accent-text); text-align: center; margin-top: 14px; }
-  .saved { color: #2fa84f; font-size: 13px; text-align: center; min-height: 18px; margin-top: 6px; }
+  .btn.danger { color: var(--danger); text-align: center; }
+  .btn.small { display: inline-block; width: auto; padding: 8px 12px; font-size: 13px; margin: 0; background: var(--bg); border: 1px solid var(--bg2); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .saved { font-size: 13px; text-align: center; min-height: 18px; margin-top: 6px; }
+  .err { color: var(--danger); }
   .contact { white-space: pre-line; font-size: 14px; line-height: 1.5; padding: 12px 0; }
+  .seg { display: flex; background: var(--bg2); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--text); border-radius: 8px; padding: 8px; font-size: 14px; cursor: pointer; }
+  .seg button.on { background: var(--bg); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: var(--bg); border-radius: 12px; padding: 10px; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { color: var(--hint); font-size: 11px; }
+  .tabs2 { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
+  .tabs2 button { flex: none; border: 0; border-radius: 16px; padding: 7px 12px; background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer; }
+  .tabs2 button.on { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+  .switch { width: 44px; height: 26px; border-radius: 13px; background: #c7c7cc; position: relative; flex: none; border: 0; cursor: pointer; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch.on { background: var(--ok); }
+  .switch.on::after { left: 21px; }
+  .zrow { display: grid; grid-template-columns: 1.4fr 1fr 1fr 34px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .zrow input { padding: 9px; font-size: 14px; }
+  .x { border: 0; background: transparent; color: var(--danger); font-size: 20px; cursor: pointer; flex: none; }
+  .tag { font-size: 11px; border-radius: 6px; padding: 1px 6px; background: var(--bg2); color: var(--hint); margin-left: 4px; font-weight: 400; }
   nav { position: fixed; left: 0; right: 0; bottom: 0; height: var(--nav-h); background: var(--bg); display: flex;
         box-shadow: 0 -1px 0 rgba(0,0,0,.08); z-index: 6; padding-bottom: env(safe-area-inset-bottom); }
   nav button { flex: 1; border: 0; background: transparent; color: var(--hint); display: flex; flex-direction: column;
                align-items: center; justify-content: center; gap: 2px; font-size: 11px; cursor: pointer; position: relative; }
   nav button .i { font-size: 22px; line-height: 1; }
   nav button.active { color: var(--accent); font-weight: 700; }
-  nav .badge { position: absolute; top: 6px; left: calc(50% + 6px); background: #e53935; color: #fff; border-radius: 9px;
+  nav .badge { position: absolute; top: 6px; left: calc(50% + 6px); background: var(--danger); color: #fff; border-radius: 9px;
                min-width: 18px; height: 18px; font-size: 11px; font-weight: 700; display: none; align-items: center;
                justify-content: center; padding: 0 5px; }
   #bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h) + 10px); display: none; border: 0;
          border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 700; background: var(--accent);
          color: var(--accent-text); cursor: pointer; z-index: 6; }
   #note { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h) + 72px); display: none; background: #333;
-          color: #fff; border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; z-index: 7; }
+          color: #fff; border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; z-index: 7; word-break: break-word; }
 </style>
 </head>
 <body>
-<header><button id="backBtn" aria-label="Orqaga">←</button><h1 id="title">Menyu</h1></header>
+<header><button id="backBtn" aria-label="Back">←</button><h1 id="title"></h1></header>
 <main id="list"></main>
 <div id="note"></div>
 <button id="bar"></button>
-<nav>
-  <button data-tab="menu" class="active"><span class="i">🍔</span>Menyu</button>
-  <button data-tab="cart"><span class="i">🛒</span>Savat<span class="badge" id="badge"></span></button>
-  <button data-tab="profile"><span class="i">👤</span>Profil</button>
-</nav>
+<nav id="nav"></nav>
 
 <script>
 (function () {
@@ -103,251 +125,575 @@
   var inTelegram = !!(tg && tg.initData);
   if (tg) { tg.ready(); tg.expand(); }
 
-  // Menyu bot tomonidan URL ichida yuboriladi (?m=...). Unda shaxsiy ma'lumot yo'q.
-  function decodeMenu() {
-    var m = new URLSearchParams(location.search).get('m');
-    if (!m) return null;
+  // ---------- matnlar ----------
+  var I18N = {
+    uz: {
+      menu: 'Menyu', cart: 'Savat', profile: 'Profil', admin: 'Admin',
+      chooseCat: 'Kategoriyalar', dishes: 'ta taom', inCart: 'Savatda', add: "Qo'shish",
+      search: '🔎 Taom qidirish', notFound: 'Hech narsa topilmadi', popular: '⭐ Mashhur taomlar',
+      emptyMenu: "Hozircha menyu bo'sh.", noMenu: 'Menyu topilmadi. Mini Appni botdagi "🛍 Mini App" tugmasi orqali oching.',
+      closed: "🔴 Hozir buyurtma qabul qilinmayapti. Menyuni ko'rishingiz mumkin.",
+      cartEmpty: "Savat bo'sh.", toMenu: "Menyuga o'tish", total: 'Jami', order: 'Buyurtma berish',
+      fromProfile: 'profildan olinadi', saveHint: 'Telefon raqamingizni "Profil" bo\'limida saqlasangiz, buyurtma tezroq rasmiylashadi.',
+      promo: "🎁 Promokod (bo'lsa)", promoHint: 'Promokod buyurtma rasmiylashtirilayotganda tekshiriladi.',
+      zones: '🚚 Yetkazib berish narxi', free: 'bepul', minOrder: 'min.',
+      guest: 'Mehmon', phone: '📱 Telefon raqam', address: '🏠 Yetkazib berish manzili', addrPh: "Shahar, ko'cha, uy",
+      save: 'Saqlash', saved: '✓ Saqlandi', badPhone: "Raqam noto'g'ri. Masalan: +998901234567",
+      myOrders: '📦 Buyurtmalarim', inBot: "— botda ko'rsatiladi", lang: '🌐 Til', test: 'Sinov rejimi. Botga yuboriladi: '
+    },
+    ru: {
+      menu: 'Меню', cart: 'Корзина', profile: 'Профиль', admin: 'Админ',
+      chooseCat: 'Категории', dishes: 'блюд', inCart: 'В корзине', add: 'Добавить',
+      search: '🔎 Поиск блюда', notFound: 'Ничего не найдено', popular: '⭐ Популярное',
+      emptyMenu: 'Меню пока пустое.', noMenu: 'Меню не найдено. Откройте Mini App кнопкой «🛍 Mini App» в боте.',
+      closed: '🔴 Сейчас заказы не принимаются. Меню можно посмотреть.',
+      cartEmpty: 'Корзина пуста.', toMenu: 'Перейти в меню', total: 'Итого', order: 'Оформить заказ',
+      fromProfile: 'из профиля', saveHint: 'Сохраните номер телефона в «Профиле», чтобы оформлять заказ быстрее.',
+      promo: '🎁 Промокод (если есть)', promoHint: 'Промокод проверяется при оформлении заказа.',
+      zones: '🚚 Стоимость доставки', free: 'бесплатно', minOrder: 'мин.',
+      guest: 'Гость', phone: '📱 Номер телефона', address: '🏠 Адрес доставки', addrPh: 'Город, улица, дом',
+      save: 'Сохранить', saved: '✓ Сохранено', badPhone: 'Неверный номер. Пример: +998901234567',
+      myOrders: '📦 Мои заказы', inBot: '— покажет бот', lang: '🌐 Язык', test: 'Тестовый режим. В бот уйдёт: '
+    }
+  };
+
+  // ---------- menyuni o'qish (?m= oddiy, ?z= siqilgan) ----------
+  var params = new URLSearchParams(location.search);
+  function b64bytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function loadMenu(cb) {
     try {
-      m = m.replace(/-/g, '+').replace(/_/g, '/');
-      while (m.length % 4) m += '=';
-      var bin = atob(m), bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return JSON.parse(new TextDecoder().decode(bytes));
-    } catch (e) { return null; }
+      if (params.get('m')) return cb(JSON.parse(new TextDecoder().decode(b64bytes(params.get('m')))));
+      if (params.get('z') && window.DecompressionStream) {
+        var stream = new Blob([b64bytes(params.get('z'))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        new Response(stream).text().then(function (t) { cb(JSON.parse(t)); }, function () { cb(null); });
+        return;
+      }
+    } catch (e) {}
+    cb(null);
   }
 
-  var menu = decodeMenu();
-  var list = document.getElementById('list');
-  var title = document.getElementById('title');
-  var backBtn = document.getElementById('backBtn');
-  var bar = document.getElementById('bar');
-  var note = document.getElementById('note');
-  var badge = document.getElementById('badge');
-  var cart = {};
-  var tab = 'menu', current = null;
+  var list = document.getElementById('list'), title = document.getElementById('title');
+  var backBtn = document.getElementById('backBtn'), bar = document.getElementById('bar');
+  var note = document.getElementById('note'), nav = document.getElementById('nav');
 
-  if (!menu || !menu.p) {
-    list.innerHTML = '<div class="empty">Menyu topilmadi. Mini Appni botdagi "🛍 Mini App" tugmasi orqali oching.</div>';
-    document.querySelector('nav').style.display = 'none';
-    return;
-  }
-  var currency = menu.cur || "so'm";
-
-  function splitName(name) {
-    var m = name.match(/^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator})*)\s*(.*)$/u);
-    return m ? { icon: m[1], text: m[2] || name } : { icon: '🍽', text: name };
-  }
-  var cats = menu.c.map(function (c) { var s = splitName(c[1]); return { id: c[0], name: s.text, icon: s.icon }; });
-  var prods = menu.p.map(function (p) { return { id: p[0], cat: p[1], name: p[2], price: p[3], desc: p[4] || '', img: p[5] || '' }; });
-  var byId = {}, catById = {};
-  prods.forEach(function (p) { byId[p.id] = p; });
-  cats.forEach(function (c) { catById[c.id] = c; });
-
-  function money(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + currency; }
-  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
-  function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
-  function inCat(id) { return prods.filter(function (p) { return p.cat === id; }); }
-
-  // ---- profil ma'lumotlari: Telegram CloudStorage (bo'lmasa localStorage) ----
-  var profile = { phone: '', address: '' };
-  var useCloud = inTelegram && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
-  function loadProfile(cb) {
-    if (useCloud) {
-      tg.CloudStorage.getItems(['phone', 'address'], function (err, v) {
-        if (!err && v) { profile.phone = v.phone || ''; profile.address = v.address || ''; }
-        cb();
-      });
-    } else {
-      try { profile = JSON.parse(localStorage.getItem('ff_profile') || '{}'); } catch (e) {}
-      profile.phone = profile.phone || ''; profile.address = profile.address || '';
-      cb();
-    }
-  }
-  function saveProfile(cb) {
-    if (useCloud) {
-      tg.CloudStorage.setItem('phone', profile.phone, function () {
-        tg.CloudStorage.setItem('address', profile.address, function () { cb(); });
-      });
-    } else {
-      try { localStorage.setItem('ff_profile', JSON.stringify(profile)); } catch (e) {}
-      cb();
-    }
-  }
-
-  // ---- sarlavha va orqaga tugmasi ----
-  function setHeader(text, back) {
-    title.textContent = text;
-    if (inTelegram) { if (back) tg.BackButton.show(); else tg.BackButton.hide(); }
-    else backBtn.style.display = back ? 'block' : 'none';
-  }
-
-  // ---- Menyu: kategoriyalar ----
-  function renderCategories() {
-    current = null;
-    setHeader('Menyu', false);
-    var visible = cats.filter(function (c) { return inCat(c.id).length; });
-    if (!visible.length) { list.innerHTML = '<div class="empty">Hozircha menyu bo\'sh.</div>'; return; }
-    var html = '<div class="hint">Kategoriyani tanlang</div><div class="grid">';
-    visible.forEach(function (c) {
-      var inCart = inCat(c.id).reduce(function (s, p) { return s + (cart[p.id] || 0); }, 0);
-      html += '<button class="cat" data-cat="' + esc(c.id) + '"><span class="ico">' + esc(c.icon) + '</span>' +
-              '<span class="cname">' + esc(c.name) + '</span><span class="ccount">' + inCat(c.id).length + ' ta taom</span>' +
-              (inCart ? '<span class="pill">Savatda: ' + inCart + '</span>' : '') + '</button>';
-    });
-    list.innerHTML = html + '</div>';
-    window.scrollTo(0, 0);
-  }
-
-  function controls(p) {
-    var q = cart[p.id] || 0;
-    if (!q) return '<button class="add" data-act="inc" data-id="' + esc(p.id) + '">Qo\'shish</button>';
-    return '<div class="qty"><button data-act="dec" data-id="' + esc(p.id) + '">−</button><span>' + q +
-           '</span><button data-act="inc" data-id="' + esc(p.id) + '">+</button></div>';
-  }
-
-  // ---- Menyu: bitta kategoriya ----
-  function renderCategory(id) {
-    var c = catById[id];
-    if (!c) return renderCategories();
-    current = id;
-    setHeader(c.icon + ' ' + c.name, true);
-    var html = '<div class="grid">';
-    inCat(id).forEach(function (p) {
-      var pic = /^https:\/\//.test(p.img) ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : esc(c.icon);
-      html += '<div class="card"><div class="pic">' + pic + '</div><div class="info">' +
-              '<div class="name">' + esc(p.name) + '</div><div class="desc">' + esc(p.desc) + '</div>' +
-              '<div class="price">' + money(p.price) + '</div><div class="ctl" data-for="' + esc(p.id) + '">' + controls(p) +
-              '</div></div></div>';
-    });
-    list.innerHTML = html + '</div>';
-    window.scrollTo(0, 0);
-  }
-
-  // ---- Savat ----
-  function renderCart() {
-    setHeader('🛒 Savat', false);
-    var ids = Object.keys(cart);
-    if (!ids.length) {
-      list.innerHTML = '<div class="empty">Savat bo\'sh.<br><br><button class="btn primary" data-goto="menu">Menyuga o\'tish</button></div>';
+  loadMenu(function (menu) {
+    var L = I18N[(menu && menu.l) === 'ru' ? 'ru' : 'uz'];
+    document.documentElement.lang = (menu && menu.l) || 'uz';
+    if (!menu || !menu.p) {
+      title.textContent = 'Fastfood';
+      list.innerHTML = '<div class="empty">' + L.noMenu + '</div>';
+      nav.style.display = 'none';
       return;
     }
-    var html = '<div class="box">';
-    ids.forEach(function (id) {
-      var p = byId[id];
-      html += '<div class="row"><div class="grow"><div class="name">' + esc(p.name) + '</div><div class="sub">' +
-              money(p.price) + ' × ' + cart[id] + ' = ' + money(p.price * cart[id]) + '</div></div>' +
-              '<div class="ctl" data-for="' + esc(id) + '">' + controls(p) + '</div></div>';
-    });
-    html += '</div><div class="box"><div class="total"><span>Jami</span><span>' + money(totals().sum) + '</span></div></div>';
-    html += profile.phone
-      ? '<div class="hint">📱 ' + esc(profile.phone) + (profile.address ? ' · 🏠 ' + esc(profile.address) : '') + ' — profildan olinadi</div>'
-      : '<div class="hint">Telefon raqamingizni "Profil" bo\'limida saqlasangiz, buyurtma tezroq rasmiylashadi.</div>';
-    list.innerHTML = html;
-  }
+    start(menu, L);
+  });
 
-  // ---- Profil ----
-  function renderProfile() {
-    setHeader('👤 Profil', false);
-    var u = (inTelegram && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
-    var name = u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : 'Mehmon';
-    var initial = (name.trim()[0] || '?').toUpperCase();
-    var avatar = u && u.photo_url && /^https:\/\//.test(u.photo_url)
-      ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc(initial);
-    var html = '<div class="profile-head"><div class="avatar">' + avatar + '</div>' +
-               '<div class="pname">' + esc(name) + '</div>' +
-               (u && u.username ? '<div class="puser">@' + esc(u.username) + '</div>' : '') + '</div>';
-    html += '<div class="box"><label for="pPhone">📱 Telefon raqam</label>' +
-            '<input id="pPhone" type="tel" inputmode="tel" maxlength="16" placeholder="+998901234567" value="' + esc(profile.phone) + '">' +
-            '<label for="pAddr">🏠 Yetkazib berish manzili</label>' +
-            '<input id="pAddr" type="text" maxlength="120" placeholder="Shahar, ko\'cha, uy" value="' + esc(profile.address) + '">' +
-            '<button class="btn primary" id="pSave">Saqlash</button><div class="saved" id="pSaved"></div></div>';
-    html += '<button class="btn" id="pOrders">📦 Buyurtmalarim <span class="sub">— botda ko\'rsatiladi</span></button>';
-    if (menu.ct) html += '<div class="box"><div class="contact">' + esc(menu.ct) + '</div></div>';
-    list.innerHTML = html;
+  function start(menu, L) {
+    var currency = menu.cur || "so'm";
+    // "adm" belgisi faqat ko'rinish uchun: har bir admin amalini bot Telegram ID bo'yicha qayta tekshiradi
+    var isAdmin = menu.adm === 1 && params.get('admin') === '1';
+    var cart = {}, tab = 'menu', current = null, query = '', promoCode = '';
+    var badge = null;
 
-    document.getElementById('pSave').onclick = function () {
-      var phone = document.getElementById('pPhone').value.replace(/[^\d+]/g, '');
-      var addr = document.getElementById('pAddr').value.trim().slice(0, 120);
-      var msg = document.getElementById('pSaved');
-      if (phone && !/^\+?\d{9,15}$/.test(phone)) { msg.style.color = '#e53935'; msg.textContent = 'Raqam noto\'g\'ri. Masalan: +998901234567'; return; }
-      profile.phone = phone; profile.address = addr;
-      saveProfile(function () { msg.style.color = '#2fa84f'; msg.textContent = '✓ Saqlandi'; haptic(); });
-    };
-    document.getElementById('pOrders').onclick = function () {
-      if (inTelegram) tg.sendData(JSON.stringify({ v: 1, action: 'orders' }));
-      else showNote('Sinov rejimi: botga "Buyurtmalarim" so\'rovi yuboriladi.');
-    };
-  }
-
-  // ---- umumiy ----
-  function show(newTab) {
-    tab = newTab;
-    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
-    if (tab === 'menu') { if (current) renderCategory(current); else renderCategories(); }
-    else if (tab === 'cart') renderCart();
-    else renderProfile();
-    updateBar();
-    window.scrollTo(0, 0);
-  }
-
-  function totals() {
-    var count = 0, sum = 0;
-    Object.keys(cart).forEach(function (id) { count += cart[id]; sum += cart[id] * byId[id].price; });
-    return { count: count, sum: sum };
-  }
-
-  function updateBar() {
-    var t = totals();
-    badge.textContent = t.count;
-    badge.style.display = t.count ? 'flex' : 'none';
-    var label = 'Buyurtma berish · ' + money(t.sum);
-    var visible = t.count && tab !== 'profile';
-    if (inTelegram) {
-      if (visible) { tg.MainButton.setText(label); tg.MainButton.show(); } else { tg.MainButton.hide(); }
-    } else {
-      bar.textContent = label;
-      bar.style.display = visible ? 'block' : 'none';
+    function splitName(name) {
+      var m = name.match(/^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator})*)\s*(.*)$/u);
+      return m ? { icon: m[1], text: m[2] || name } : { icon: '🍽', text: name };
     }
+    var cats = menu.c.map(function (c) { var s = splitName(c[1]); return { id: c[0], full: c[1], name: s.text, icon: s.icon }; });
+    var allProds = menu.p.map(function (p) { return { id: p[0], cat: p[1], name: p[2], price: p[3], desc: p[4] || '', img: p[5] || '', a: p.length > 6 ? p[6] : 1 }; });
+    var prods = allProds.filter(function (p) { return p.a; }); // mijozga faqat sotuvdagilar
+    var byId = {}, catById = {};
+    prods.forEach(function (p) { byId[p.id] = p; });
+    cats.forEach(function (c) { catById[c.id] = c; });
+
+    function money(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + currency; }
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g, '&quot;'); }
+    function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
+    function inCat(id) { return prods.filter(function (p) { return p.cat === id; }); }
+    function imgSrc(img) { return /^https:\/\/[^\s"'<>]+$/.test(img) || /^images\/[\w.-]+$/.test(img) ? img : ''; }
+    function showNote(text) { note.textContent = text; note.style.display = 'block'; setTimeout(function () { note.style.display = 'none'; }, 6000); }
+    function send(obj) {
+      var s = JSON.stringify(obj);
+      if (inTelegram) tg.sendData(s); else showNote(L.test + s);
+    }
+
+    // ---------- pastki menyu ----------
+    var tabs = [['menu', '🍔', L.menu], ['cart', '🛒', L.cart], ['profile', '👤', L.profile]];
+    if (isAdmin) tabs.push(['admin', '⚙️', L.admin]);
+    nav.innerHTML = tabs.map(function (t) {
+      return '<button data-tab="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + (t[0] === 'cart' ? '<span class="badge" id="badge"></span>' : '') + '</button>';
+    }).join('');
+    badge = document.getElementById('badge');
+    nav.querySelectorAll('button').forEach(function (b) { b.onclick = function () { haptic(); show(b.getAttribute('data-tab')); }; });
+
+    // ---------- profil (Telegram CloudStorage, bo'lmasa localStorage) ----------
+    var profile = { phone: '', address: '' };
+    var useCloud = inTelegram && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
+    function loadProfile(cb) {
+      if (useCloud) {
+        tg.CloudStorage.getItems(['phone', 'address'], function (err, v) {
+          if (!err && v) { profile.phone = v.phone || ''; profile.address = v.address || ''; }
+          cb();
+        });
+      } else {
+        try { profile = JSON.parse(localStorage.getItem('ff_profile') || '{}'); } catch (e) {}
+        profile.phone = profile.phone || ''; profile.address = profile.address || '';
+        cb();
+      }
+    }
+    function saveProfile(cb) {
+      if (useCloud) {
+        tg.CloudStorage.setItem('phone', profile.phone, function () { tg.CloudStorage.setItem('address', profile.address, function () { cb(); }); });
+      } else { try { localStorage.setItem('ff_profile', JSON.stringify(profile)); } catch (e) {} cb(); }
+    }
+
+    // ---------- sarlavha va orqaga ----------
+    var backAction = null;
+    function setHeader(text, back) {
+      title.textContent = text;
+      backAction = back || null;
+      if (inTelegram) { if (back) tg.BackButton.show(); else tg.BackButton.hide(); }
+      else backBtn.style.display = back ? 'block' : 'none';
+    }
+    function goBack() { if (backAction) { haptic(); backAction(); } }
+    if (inTelegram) tg.BackButton.onClick(goBack);
+    backBtn.onclick = goBack;
+
+    // ---------- menyu ----------
+    function controls(p) {
+      var q = cart[p.id] || 0;
+      if (!q) return '<button class="add" data-act="inc" data-id="' + esc(p.id) + '">' + L.add + '</button>';
+      return '<div class="qty"><button data-act="dec" data-id="' + esc(p.id) + '">−</button><span>' + q +
+             '</span><button data-act="inc" data-id="' + esc(p.id) + '">+</button></div>';
+    }
+    function card(p) {
+      var c = catById[p.cat] || { icon: '🍽' };
+      var src = imgSrc(p.img);
+      return '<div class="card"><div class="pic">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : esc(c.icon)) + '</div><div class="info">' +
+             '<div class="name">' + esc(p.name) + '</div><div class="desc">' + esc(p.desc) + '</div>' +
+             '<div class="price">' + money(p.price) + '</div><div class="ctl" data-for="' + esc(p.id) + '">' + controls(p) + '</div></div></div>';
+    }
+    function closedBanner() { return menu.open === 0 ? '<div class="banner">' + L.closed + '</div>' : ''; }
+
+    function renderCategories() {
+      current = null;
+      setHeader(L.menu, null);
+      list.innerHTML = closedBanner() + '<input class="search" id="q" type="search" placeholder="' + esc(L.search) + '" value="' + esc(query) + '">' +
+                       '<div id="results">' + resultsHtml() + '</div>';
+      var q = document.getElementById('q');
+      q.oninput = function () { query = q.value; document.getElementById('results').innerHTML = resultsHtml(); };
+    }
+    function resultsHtml() {
+      var s = query.trim().toLowerCase();
+      if (s) {
+        var found = prods.filter(function (p) { return (p.name + ' ' + p.desc).toLowerCase().indexOf(s) >= 0; });
+        return found.length ? '<div class="grid" style="margin-top:10px">' + found.map(card).join('') + '</div>' : '<div class="empty">' + L.notFound + '</div>';
+      }
+      var visible = cats.filter(function (c) { return inCat(c.id).length; });
+      if (!visible.length) return '<div class="empty">' + L.emptyMenu + '</div>';
+      var html = '';
+      var top = (menu.top || []).map(function (id) { return byId[id]; }).filter(Boolean);
+      if (top.length) html += '<h3>' + L.popular + '</h3><div class="hscroll">' + top.map(card).join('') + '</div>';
+      html += '<h3>' + L.chooseCat + '</h3><div class="grid">';
+      visible.forEach(function (c) {
+        var n = inCat(c.id).reduce(function (s, p) { return s + (cart[p.id] || 0); }, 0);
+        html += '<button class="cat" data-cat="' + esc(c.id) + '"><span class="ico">' + esc(c.icon) + '</span>' +
+                '<span class="cname">' + esc(c.name) + '</span><span class="ccount">' + inCat(c.id).length + ' ' + L.dishes + '</span>' +
+                (n ? '<span class="pill">' + L.inCart + ': ' + n + '</span>' : '') + '</button>';
+      });
+      return html + '</div>';
+    }
+    function renderCategory(id) {
+      var c = catById[id];
+      if (!c) return renderCategories();
+      current = id;
+      setHeader(c.icon + ' ' + c.name, function () { current = null; renderCategories(); });
+      list.innerHTML = closedBanner() + '<div class="grid">' + inCat(id).map(card).join('') + '</div>';
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- savat ----------
+    function renderCart() {
+      setHeader('🛒 ' + L.cart, null);
+      var ids = Object.keys(cart);
+      if (!ids.length) {
+        list.innerHTML = '<div class="empty">' + L.cartEmpty + '<br><br><button class="btn primary" data-goto="menu">' + L.toMenu + '</button></div>';
+        return;
+      }
+      var html = closedBanner() + '<div class="box">';
+      ids.forEach(function (id) {
+        var p = byId[id];
+        html += '<div class="row"><div class="grow"><div class="name">' + esc(p.name) + '</div><div class="sub">' +
+                money(p.price) + ' × ' + cart[id] + ' = ' + money(p.price * cart[id]) + '</div></div>' +
+                '<div class="ctl" data-for="' + esc(id) + '">' + controls(p) + '</div></div>';
+      });
+      html += '</div><div class="box"><div class="total"><span>' + L.total + '</span><span>' + money(totals().sum) + '</span></div></div>';
+      html += '<div class="box"><label for="promo">' + L.promo + '</label><input id="promo" maxlength="20" autocapitalize="characters" value="' + esc(promoCode) + '">' +
+              '<div class="hint" style="margin:6px 0 10px">' + L.promoHint + '</div></div>';
+      if (menu.z && menu.z.length) {
+        html += '<div class="box"><div class="hint" style="margin:10px 0 6px">' + L.zones + '</div>' + menu.z.map(function (z) {
+          return '<div class="sub" style="padding:3px 0">' + esc(z[0]) + ': ' + (z[1] ? money(z[1]) : L.free) + (z[2] ? ' · ' + L.minOrder + ' ' + money(z[2]) : '') + '</div>';
+        }).join('') + '<div style="height:10px"></div></div>';
+      }
+      html += profile.phone
+        ? '<div class="hint">📱 ' + esc(profile.phone) + (profile.address ? ' · 🏠 ' + esc(profile.address) : '') + ' — ' + L.fromProfile + '</div>'
+        : '<div class="hint">' + L.saveHint + '</div>';
+      list.innerHTML = html;
+      var pr = document.getElementById('promo');
+      pr.oninput = function () { promoCode = pr.value.trim().toUpperCase().slice(0, 20); };
+    }
+
+    // ---------- profil ----------
+    function renderProfile() {
+      setHeader('👤 ' + L.profile, null);
+      var u = (inTelegram && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+      var name = u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : L.guest;
+      var initial = (name.trim()[0] || '?').toUpperCase();
+      var avatar = u && u.photo_url && /^https:\/\//.test(u.photo_url) ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc(initial);
+      var html = '<div class="profile-head"><div class="avatar">' + avatar + '</div><div class="pname">' + esc(name) + '</div>' +
+                 (u && u.username ? '<div class="puser">@' + esc(u.username) + '</div>' : '') + '</div>';
+      html += '<div class="box"><label for="pPhone">' + L.phone + '</label>' +
+              '<input id="pPhone" type="tel" inputmode="tel" maxlength="16" placeholder="+998901234567" value="' + esc(profile.phone) + '">' +
+              '<label for="pAddr">' + L.address + '</label>' +
+              '<input id="pAddr" type="text" maxlength="120" placeholder="' + esc(L.addrPh) + '" value="' + esc(profile.address) + '">' +
+              '<button class="btn primary" id="pSave">' + L.save + '</button><div class="saved" id="pSaved"></div></div>';
+      html += '<button class="btn" id="pOrders">' + L.myOrders + ' <span class="sub">' + L.inBot + '</span></button>';
+      html += '<div class="box"><label>' + L.lang + '</label><div class="seg" style="margin-bottom:12px">' +
+              '<button data-lang="uz" class="' + (menu.l !== 'ru' ? 'on' : '') + '">🇺🇿 O\'zbekcha</button>' +
+              '<button data-lang="ru" class="' + (menu.l === 'ru' ? 'on' : '') + '">🇷🇺 Русский</button></div></div>';
+      if (menu.ct) html += '<div class="box"><div class="contact">' + esc(menu.ct) + '</div></div>';
+      list.innerHTML = html;
+
+      document.getElementById('pSave').onclick = function () {
+        var phone = document.getElementById('pPhone').value.replace(/[^\d+]/g, '');
+        var addr = document.getElementById('pAddr').value.trim().slice(0, 120);
+        var msg = document.getElementById('pSaved');
+        if (phone && !/^\+?\d{9,15}$/.test(phone)) { msg.className = 'saved err'; msg.textContent = L.badPhone; return; }
+        profile.phone = phone; profile.address = addr;
+        saveProfile(function () { msg.className = 'saved'; msg.style.color = 'var(--ok)'; msg.textContent = L.saved; haptic(); });
+      };
+      document.getElementById('pOrders').onclick = function () { send({ v: 1, action: 'orders' }); };
+      list.querySelectorAll('[data-lang]').forEach(function (b) {
+        b.onclick = function () { if (b.getAttribute('data-lang') !== (menu.l || 'uz')) send({ v: 1, action: 'lang', l: b.getAttribute('data-lang') }); };
+      });
+    }
+
+    // ================= ADMIN =================
+    // O'zgarishlar shu yerda yig'iladi va "Saqlash" bosilganda bitta xabar bo'lib botga yuboriladi.
+    function Admin() {
+      var st = menu.st || {};
+      var acats = cats.map(function (c) { return { id: c.id, name: c.full, isNew: false }; });
+      var aprods = allProds.map(function (p) { return { id: p.id, cat: p.cat, name: p.name, price: p.price, desc: p.desc, img: p.img, a: p.a ? 1 : 0, isNew: false }; });
+      var promos = (menu.pr || []).map(function (r) { return { code: r[0], kind: r[1], value: r[2], exp: r[3], max: r[4], used: r[5], active: r[6] }; });
+      var zones = (menu.z || []).map(function (z) { return [z[0], z[1], z[2]]; });
+      var group = menu.g || '', open = menu.open !== 0;
+      var ops = {}, order = [], seq = 0, section = 'stats', view = null, period = 'd', after = [];
+
+      function op(key, value) { if (!(key in ops)) order.push(key); ops[key] = value; updateBar(); }
+      function unop(key) { if (key in ops) { delete ops[key]; order = order.filter(function (k) { return k !== key; }); updateBar(); } }
+      function pending() { return order.length; }
+      function sendNow(obj) {
+        if (pending() && !confirm("Saqlanmagan o'zgarishlar bor va ular yo'qoladi. Avval \"Saqlash\" ni bosgan ma'qul. Baribir davom etamizmi?")) return;
+        send(obj);
+      }
+      function save() {
+        if (!pending()) return;
+        var s = JSON.stringify({ v: 1, action: 'adm', op: 'ops', ops: order.map(function (k) { return ops[k]; }) });
+        if (new Blob([s]).size > 4000) { showNote("O'zgarishlar juda ko'p. Bir qismini saqlab, keyin davom eting."); return; }
+        if (inTelegram) tg.sendData(s); else showNote(L.test + s);
+      }
+      // render() dan keyin hodisalarni ulash
+      function on(id, ev, fn) { after.push(function () { var el = document.getElementById(id); if (el) el[ev] = fn; }); }
+      function each(sel, fn) { after.push(function () { list.querySelectorAll(sel).forEach(fn); }); }
+      function find(arr, id) { return arr.filter(function (x) { return x.id === id; })[0]; }
+
+      function render() {
+        after = [];
+        if (view) { view(); return; }
+        setHeader('⚙️ Admin panel', null);
+        var secs = [['stats', '📊 Statistika'], ['prods', '🍔 Taomlar'], ['cats', '📂 Kategoriyalar'], ['promo', '🎁 Promokod'],
+                    ['zones', '🚚 Hududlar'], ['bc', '📢 Xabar'], ['set', '⚙️ Sozlama']];
+        var html = '<div class="tabs2">' + secs.map(function (s) { return '<button data-sec="' + s[0] + '" class="' + (section === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
+        if (pending()) html += '<div class="banner">💾 ' + pending() + " ta o'zgarish hali saqlanmagan. Pastdagi \"Saqlash\" tugmasini bosing.</div>";
+        html += ({ stats: secStats, prods: secProds, cats: secCats, promo: secPromo, zones: secZones, bc: secBc, set: secSet })[section]();
+        list.innerHTML = html;
+        each('[data-sec]', function (b) { b.onclick = function () { section = b.getAttribute('data-sec'); haptic(); render(); window.scrollTo(0, 0); }; });
+        after.forEach(function (f) { f(); });
+      }
+
+      // --- statistika ---
+      function secStats() {
+        var p = st[period] || [0, 0, 0, 0];
+        var html = '<div class="seg" style="margin-bottom:10px">' + [['d', 'Bugun'], ['w', '7 kun'], ['m', '30 kun']].map(function (x) {
+          return '<button data-per="' + x[0] + '" class="' + (period === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+        html += '<div class="stats"><div class="stat"><b>' + p[0] + '</b><span>buyurtma</span></div>' +
+                '<div class="stat"><b style="font-size:14px">' + money(p[1]) + '</b><span>tushum</span></div>' +
+                '<div class="stat"><b>' + (p[2] ? '⭐ ' + p[2] : '—') + "</b><span>o'rtacha baho</span></div></div>";
+        html += '<div class="hint">❌ Bekor qilingan: ' + p[3] + ' · 👥 Foydalanuvchilar: ' + (st.u || 0) + '</div>';
+        if (st.top && st.top.length) {
+          html += "<h3>🏆 Eng ko'p sotilgan (30 kun)</h3><div class=\"box\">" + st.top.map(function (t, i) {
+            return '<div class="row"><div class="grow">' + (i + 1) + '. ' + esc(t[0]) + '</div><b>' + t[1] + '</b></div>'; }).join('') + '</div>';
+        }
+        html += '<h3>📥 Hisobot (Excel)</h3><div class="hint">Fayl botga yuboriladi.</div><div class="btns">' +
+                [['d', 'Bugun'], ['w', '7 kun'], ['m', '30 kun'], ['all', 'Hammasi']].map(function (x) {
+                  return '<button class="btn small" data-csv="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+        html += '<div class="hint">Raqamlar panel ochilgan paytdagi holat. Yangilash uchun botdagi "⚙️ Admin panel" ni qayta oching.</div>';
+        each('[data-per]', function (b) { b.onclick = function () { period = b.getAttribute('data-per'); render(); }; });
+        each('[data-csv]', function (b) { b.onclick = function () { sendNow({ v: 1, action: 'adm', op: 'csv', per: b.getAttribute('data-csv') }); }; });
+        return html;
+      }
+
+      // --- taomlar ---
+      function queueProd(p) { op('p:' + p.id, ['p', { id: p.isNew ? '' : p.id, c: p.cat, n: p.name, pr: p.price, d: p.desc, a: p.a }]); }
+      function secProds() {
+        var html = '<button class="btn primary" id="addProd" style="margin-top:0">➕ Taom qo\'shish</button>';
+        acats.forEach(function (c) {
+          var ps = aprods.filter(function (p) { return p.cat === c.id; });
+          html += '<h3>' + esc(c.name) + '</h3><div class="box">' + (ps.length ? ps.map(function (p) {
+            return '<div class="row"><div class="grow click" data-edit="' + esc(p.id) + '"><div class="name">' + esc(p.name) +
+                   (p.isNew ? '<span class="tag">yangi</span>' : '') + (imgSrc(p.img) ? ' 🖼' : '') + '</div><div class="sub">' + money(p.price) + ' · tahrirlash ›</div></div>' +
+                   '<button class="switch ' + (p.a ? 'on' : '') + '" data-av="' + esc(p.id) + '" aria-label="Sotuvda"></button></div>';
+          }).join('') : '<div class="row sub">Bo\'sh</div>') + '</div>';
+        });
+        html += "<div class=\"hint\">Yashil — sotuvda. Taom nomini bosib narxi, tavsifi va rasmini o'zgartiring.</div>";
+        on('addProd', 'onclick', function () { editProduct(null); });
+        each('[data-edit]', function (el) { el.onclick = function () { editProduct(el.getAttribute('data-edit')); }; });
+        each('[data-av]', function (el) { el.onclick = function () {
+          var p = find(aprods, el.getAttribute('data-av'));
+          p.a = p.a ? 0 : 1; queueProd(p); haptic(); render();
+        }; });
+        return html;
+      }
+      function editProduct(id) {
+        var p = id ? find(aprods, id) : null;
+        var realCats = acats.filter(function (c) { return !c.isNew; });
+        if (!realCats.length) { showNote("Avval kategoriya qo'shing va saqlang."); return; }
+        view = function () {
+          setHeader(p ? '✏️ ' + p.name : '➕ Yangi taom', function () { view = null; render(); });
+          var d = p || { name: '', price: '', desc: '', cat: realCats[0].id, a: 1 };
+          var html = '<div class="box"><label>Nomi</label><input id="eName" maxlength="60" value="' + esc(d.name) + '">' +
+            '<label>Narxi (' + esc(currency) + ')</label><input id="ePrice" type="number" inputmode="numeric" min="1" value="' + esc(d.price) + '">' +
+            '<label>Tavsif</label><input id="eDesc" maxlength="200" value="' + esc(d.desc) + '">' +
+            '<label>Kategoriya</label><select id="eCat">' + realCats.map(function (c) {
+              return '<option value="' + esc(c.id) + '"' + (c.id === d.cat ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
+            '<label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text)"><input type="checkbox" id="eAv" style="width:auto"' + (d.a ? ' checked' : '') + '>Sotuvda</label>' +
+            '<button class="btn primary" id="eOk">Tayyor</button><div class="saved err" id="eErr"></div></div>';
+          if (p && !p.isNew) {
+            html += '<button class="btn" id="ePhoto">🖼 Rasm ' + (imgSrc(p.img) ? 'almashtirish' : "qo'shish") + " <span class=\"sub\">— bot rasm so'raydi, shu chatga yuborasiz</span></button>";
+            if (imgSrc(p.img)) html += '<div class="box" style="padding:10px"><img src="' + esc(imgSrc(p.img)) + '" style="width:100%;border-radius:10px" alt=""></div>';
+          } else html += "<div class=\"hint\">Rasmni taom saqlangandan keyin qo'shasiz.</div>";
+          if (p) html += "<button class=\"btn danger\" id=\"eDel\">🗑 O'chirish</button>";
+          list.innerHTML = html;
+          document.getElementById('eOk').onclick = function () {
+            var name = document.getElementById('eName').value.trim(), price = parseInt(document.getElementById('ePrice').value, 10);
+            if (!name) { document.getElementById('eErr').textContent = 'Nomini yozing'; return; }
+            if (!(price > 0)) { document.getElementById('eErr').textContent = 'Narxni yozing'; return; }
+            var t = p || { id: 'new' + (++seq), isNew: true, img: '' };
+            t.name = name; t.price = price; t.desc = document.getElementById('eDesc').value.trim();
+            t.cat = document.getElementById('eCat').value; t.a = document.getElementById('eAv').checked ? 1 : 0;
+            if (!p) aprods.push(t);
+            queueProd(t); haptic(); view = null; render();
+          };
+          var ph = document.getElementById('ePhoto');
+          if (ph) ph.onclick = function () { sendNow({ v: 1, action: 'adm', op: 'photo', id: p.id }); };
+          var del = document.getElementById('eDel');
+          if (del) del.onclick = function () {
+            if (!confirm('"' + p.name + "\" o'chirilsinmi?")) return;
+            aprods = aprods.filter(function (x) { return x !== p; });
+            unop('p:' + p.id);
+            if (!p.isNew) op('pd:' + p.id, ['pd', p.id]);
+            view = null; render();
+          };
+        };
+        render();
+        window.scrollTo(0, 0);
+      }
+
+      // --- kategoriyalar ---
+      function secCats() {
+        var html = '<div class="box">' + acats.map(function (c) {
+          var n = aprods.filter(function (p) { return p.cat === c.id; }).length;
+          return '<div class="row"><div class="grow"><input data-cn="' + esc(c.id) + '" maxlength="40" value="' + esc(c.name) + '"><div class="sub">' + n + ' ta taom' +
+                 (c.isNew ? " · yangi (saqlangach taom qo'sha olasiz)" : '') + '</div></div><button class="x" data-cdel="' + esc(c.id) + '" aria-label="O\'chirish">✕</button></div>';
+        }).join('') + '</div><div class="hint">Nomini o\'zgartirish uchun ustiga bosib yozing.</div>';
+        html += '<div class="box"><label>Yangi kategoriya (emoji bilan, masalan: 🍟 Sneklar)</label><input id="newCat" maxlength="40">' +
+                "<button class=\"btn primary\" id=\"addCat\">➕ Qo'shish</button></div>";
+        on('addCat', 'onclick', function () {
+          var v = document.getElementById('newCat').value.trim();
+          if (!v) return;
+          var c = { id: 'newc' + (++seq), name: v, isNew: true };
+          acats.push(c); op('c:' + c.id, ['c', '', v]); render();
+        });
+        each('[data-cn]', function (el) { el.onchange = function () {
+          var c = find(acats, el.getAttribute('data-cn'));
+          var v = el.value.trim(); if (!v) { el.value = c.name; return; }
+          c.name = v; op('c:' + c.id, ['c', c.isNew ? '' : c.id, v]); render();
+        }; });
+        each('[data-cdel]', function (el) { el.onclick = function () {
+          var c = find(acats, el.getAttribute('data-cdel'));
+          var n = aprods.filter(function (p) { return p.cat === c.id; }).length;
+          if (!confirm('"' + c.name + "\" o'chirilsinmi?" + (n ? ' Ichidagi ' + n + " ta taom ham o'chadi!" : ''))) return;
+          acats = acats.filter(function (x) { return x !== c; });
+          aprods = aprods.filter(function (p) { if (p.cat === c.id) unop('p:' + p.id); return p.cat !== c.id; });
+          unop('c:' + c.id);
+          if (!c.isNew) op('cd:' + c.id, ['cd', c.id]);
+          render();
+        }; });
+        return html;
+      }
+
+      // --- promokodlar ---
+      function queuePromo(r) { unop('prd:' + r.code); op('pr:' + r.code, ['pr', r.code, r.kind, r.value, r.exp, r.max, r.active]); }
+      function secPromo() {
+        var html = promos.length ? '<div class="box">' + promos.map(function (r, i) {
+          return '<div class="row"><div class="grow"><div class="name">' + esc(r.code) + (r.active ? '' : "<span class=\"tag\">o'chiq</span>") + '</div><div class="sub">' +
+                 (r.kind === 'fix' ? money(r.value) : r.value + '%') + ' chegirma' + (r.exp ? ' · ' + esc(r.exp) + ' gacha' : '') +
+                 ' · ishlatildi: ' + r.used + (r.max ? '/' + r.max : '') + '</div></div>' +
+                 '<button class="switch ' + (r.active ? 'on' : '') + '" data-pa="' + i + '"></button><button class="x" data-pdel="' + i + '">✕</button></div>';
+        }).join('') + '</div>' : "<div class=\"hint\">Hali promokod yo'q.</div>";
+        html += '<div class="box"><h3 style="margin:12px 0 0">➕ Yangi promokod</h3>' +
+                '<label>Kod (masalan: CHEGIRMA10)</label><input id="pcCode" maxlength="20" autocapitalize="characters">' +
+                '<label>Chegirma turi</label><div class="seg"><button data-kind="pct" class="on">Foiz %</button><button data-kind="fix">Summa</button></div>' +
+                '<label>Qiymati</label><input id="pcVal" type="number" inputmode="numeric" min="1">' +
+                '<label>Oxirgi kuni (ixtiyoriy)</label><input id="pcExp" type="date">' +
+                "<label>Necha marta ishlatish mumkin (0 — cheklanmagan)</label><input id=\"pcMax\" type=\"number\" inputmode=\"numeric\" min=\"0\" value=\"0\">" +
+                "<button class=\"btn primary\" id=\"pcAdd\">➕ Qo'shish</button><div class=\"saved err\" id=\"pcErr\"></div></div>";
+        var kind = 'pct';
+        each('[data-kind]', function (b) { b.onclick = function () { kind = b.getAttribute('data-kind'); list.querySelectorAll('[data-kind]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+        on('pcAdd', 'onclick', function () {
+          var code = document.getElementById('pcCode').value.trim().toUpperCase(), val = parseInt(document.getElementById('pcVal').value, 10);
+          var err = document.getElementById('pcErr');
+          if (!/^[A-Z0-9А-ЯЁЎҚҒҲ_-]{3,20}$/.test(code)) { err.textContent = "Kod 3–20 ta harf yoki raqam bo'lsin"; return; }
+          if (!(val > 0) || (kind === 'pct' && val > 100)) { err.textContent = "Qiymat noto'g'ri"; return; }
+          var r = { code: code, kind: kind, value: val, exp: document.getElementById('pcExp').value, max: Math.max(0, parseInt(document.getElementById('pcMax').value, 10) || 0), used: 0, active: 1 };
+          var old = promos.filter(function (x) { return x.code === code; })[0];
+          if (old) r.used = old.used;
+          promos = promos.filter(function (x) { return x.code !== code; }); promos.push(r);
+          queuePromo(r); haptic(); render();
+        });
+        each('[data-pa]', function (b) { b.onclick = function () { var r = promos[+b.getAttribute('data-pa')]; r.active = r.active ? 0 : 1; queuePromo(r); render(); }; });
+        each('[data-pdel]', function (b) { b.onclick = function () {
+          var r = promos[+b.getAttribute('data-pdel')];
+          if (!confirm(r.code + " o'chirilsinmi?")) return;
+          promos.splice(+b.getAttribute('data-pdel'), 1); unop('pr:' + r.code); op('prd:' + r.code, ['prd', r.code]); render();
+        }; });
+        return html;
+      }
+
+      // --- hududlar ---
+      function queueZones() { op('z', ['z', zones.filter(function (z) { return z[0]; })]); }
+      function secZones() {
+        var html = "<div class=\"hint\">Hudud qo'shsangiz, mijoz yetkazib berishda hududini tanlaydi va narx shunga qarab hisoblanadi. Ro'yxat bo'sh bo'lsa — bitta umumiy narx ishlaydi.</div>";
+        html += '<div class="box" style="padding:10px"><div class="zrow sub"><span>Hudud</span><span>Narx</span><span>Min. buyurtma</span><span></span></div>' +
+                zones.map(function (z, i) {
+                  return '<div class="zrow"><input data-z="' + i + ':0" maxlength="30" placeholder="Chilonzor" value="' + esc(z[0]) + '"><input data-z="' + i + ':1" type="number" inputmode="numeric" min="0" value="' + z[1] + '">' +
+                         '<input data-z="' + i + ':2" type="number" inputmode="numeric" min="0" value="' + z[2] + '"><button class="x" data-zdel="' + i + '">✕</button></div>';
+                }).join('') + "<button class=\"btn small\" id=\"zAdd\" style=\"margin-top:6px\">➕ Hudud qo'shish</button></div>";
+        html += '<div class="hint">Narx 0 — bepul yetkazish. Min. buyurtma 0 — cheklov yo\'q.</div>';
+        on('zAdd', 'onclick', function () { zones.push(['', 0, 0]); render(); });
+        each('[data-z]', function (el) { el.onchange = function () {
+          var k = el.getAttribute('data-z').split(':'), i = +k[0], f = +k[1];
+          zones[i][f] = f === 0 ? el.value.trim() : Math.max(0, parseInt(el.value, 10) || 0); queueZones(); render();
+        }; });
+        each('[data-zdel]', function (b) { b.onclick = function () { zones.splice(+b.getAttribute('data-zdel'), 1); queueZones(); render(); }; });
+        return html;
+      }
+
+      // --- xabar tarqatish ---
+      function secBc() {
+        on('bcSend', 'onclick', function () {
+          var t = document.getElementById('bcText').value.trim();
+          if (!t) return;
+          sendNow({ v: 1, action: 'adm', op: 'bc', text: t.slice(0, 3500) });
+        });
+        return '<div class="box"><label>Barcha mijozlarga yuboriladigan xabar</label><textarea id="bcText" maxlength="3500" placeholder="Masalan: Bugun barcha lavashlarga 20% chegirma! 🎉"></textarea>' +
+               '<button class="btn primary" id="bcSend">📢 Davom etish</button></div>' +
+               "<div class=\"hint\">Bot avval xabarni sizga ko'rsatadi va nechta odamga borishini aytadi. \"Yuborish\" ni bosgandan keyingina tarqatiladi.</div>";
+      }
+
+      // --- sozlamalar ---
+      function secSet() {
+        var html = '<div class="box"><div class="row"><div class="grow"><div class="name">' + (open ? '🟢 Buyurtma qabul qilinmoqda' : '🔴 Yopiq — buyurtma qabul qilinmaydi') +
+                   "</div><div class=\"sub\">Yopiq paytda mijozlar menyuni ko'radi, lekin buyurtma bera olmaydi</div></div><button class=\"switch " + (open ? 'on' : '') + '" id="sOpen"></button></div></div>';
+        html += '<div class="box"><label>Buyurtmalar guruhi (kuryerlar uchun)</label><input id="sGroup" inputmode="numeric" placeholder="-100..." value="' + esc(group) + '">' +
+                "<div class=\"hint\" style=\"margin:8px 0 12px\">1) Botni guruhga qo'shing. 2) Guruhda /id yozing. 3) Chiqqan \"Chat ID\" ni shu yerga yozing va saqlang. Buyurtmalar guruhga tushadi, kuryer \"🛵 Oldim\" tugmasini bosadi. Bo'sh qoldirsangiz — buyurtmalar adminga keladi.</div></div>";
+        html += "<div class=\"box\"><div class=\"row\"><div class=\"grow\"><div class=\"name\">💳 Onlayn to'lov (Click/Payme)</div><div class=\"sub\">" +
+                (menu.pay ? '✅ Yoqilgan' : "O'chiq. Yoqish uchun BotFather dan to'lov tokeni kerak (Click yoki Payme bilan shartnoma).") + '</div></div></div></div>';
+        on('sOpen', 'onclick', function () { open = !open; op('open', ['open', open ? 1 : 0]); haptic(); render(); });
+        on('sGroup', 'onchange', function () { group = document.getElementById('sGroup').value.trim(); op('g', ['g', group]); render(); });
+        return html;
+      }
+
+      return { render: render, pending: pending, save: save };
+    }
+    var A = isAdmin ? Admin() : null;
+
+    // ---------- umumiy ----------
+    function show(newTab) {
+      tab = newTab;
+      nav.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
+      if (tab === 'menu') { if (current) renderCategory(current); else renderCategories(); }
+      else if (tab === 'cart') renderCart();
+      else if (tab === 'profile') renderProfile();
+      else A.render();
+      updateBar();
+      window.scrollTo(0, 0);
+    }
+
+    function totals() {
+      var count = 0, sum = 0;
+      Object.keys(cart).forEach(function (id) { count += cart[id]; sum += cart[id] * byId[id].price; });
+      return { count: count, sum: sum };
+    }
+
+    function updateBar() {
+      var t = totals();
+      if (badge) { badge.textContent = t.count; badge.style.display = t.count ? 'flex' : 'none'; }
+      var label, visible;
+      if (tab === 'admin') { visible = A && A.pending() > 0; label = '💾 Saqlash (' + (A ? A.pending() : 0) + ')'; }
+      else { visible = t.count > 0 && tab !== 'profile'; label = L.order + ' · ' + money(t.sum); }
+      if (inTelegram) {
+        if (visible) { tg.MainButton.setText(label); tg.MainButton.show(); } else tg.MainButton.hide();
+      } else { bar.textContent = label; bar.style.display = visible ? 'block' : 'none'; }
+    }
+
+    list.addEventListener('click', function (e) {
+      if (tab === 'admin') return;
+      var go = e.target.closest('[data-goto]');
+      if (go) { show(go.getAttribute('data-goto')); return; }
+      var catBtn = e.target.closest('button[data-cat]');
+      if (catBtn) { haptic(); renderCategory(catBtn.getAttribute('data-cat')); return; }
+      var b = e.target.closest('button[data-act]');
+      if (!b) return;
+      var id = b.getAttribute('data-id');
+      var q = (cart[id] || 0) + (b.getAttribute('data-act') === 'inc' ? 1 : -1);
+      if (q <= 0) delete cart[id]; else cart[id] = Math.min(q, 99);
+      haptic();
+      if (tab === 'cart') renderCart();
+      else list.querySelectorAll('.ctl[data-for="' + CSS.escape(id) + '"]').forEach(function (el) { el.innerHTML = controls(byId[id]); });
+      updateBar();
+    });
+
+    function mainAction() {
+      if (tab === 'admin') { A.save(); return; }
+      var items = Object.keys(cart).map(function (id) { return [id, cart[id]]; });
+      if (!items.length) return;
+      var payload = { v: 1, items: items };
+      if (profile.phone) { payload.phone = profile.phone; if (profile.address) payload.address = profile.address; }
+      if (promoCode) payload.promo = promoCode;
+      send(payload);
+    }
+    if (inTelegram) tg.MainButton.onClick(mainAction);
+    bar.onclick = mainAction;
+
+    loadProfile(function () { show(isAdmin ? 'admin' : 'menu'); });
   }
-
-  function showNote(text) { note.textContent = text; note.style.display = 'block'; setTimeout(function () { note.style.display = 'none'; }, 6000); }
-
-  list.addEventListener('click', function (e) {
-    var go = e.target.closest('[data-goto]');
-    if (go) { show(go.getAttribute('data-goto')); return; }
-    var catBtn = e.target.closest('button[data-cat]');
-    if (catBtn) { haptic(); renderCategory(catBtn.getAttribute('data-cat')); return; }
-    var b = e.target.closest('button[data-act]');
-    if (!b) return;
-    var id = b.getAttribute('data-id');
-    var q = (cart[id] || 0) + (b.getAttribute('data-act') === 'inc' ? 1 : -1);
-    if (q <= 0) delete cart[id]; else cart[id] = Math.min(q, 99);
-    haptic();
-    if (tab === 'cart') renderCart();
-    else document.querySelectorAll('.ctl[data-for="' + CSS.escape(id) + '"]').forEach(function (el) { el.innerHTML = controls(byId[id]); });
-    updateBar();
-  });
-
-  document.querySelectorAll('nav button').forEach(function (b) {
-    b.onclick = function () { haptic(); show(b.getAttribute('data-tab')); };
-  });
-
-  function goBack() { haptic(); current = null; renderCategories(); }
-  if (inTelegram) tg.BackButton.onClick(goBack);
-  backBtn.onclick = goBack;
-
-  function submit() {
-    var items = Object.keys(cart).map(function (id) { return [id, cart[id]]; });
-    if (!items.length) return;
-    var payload = { v: 1, items: items };
-    if (profile.phone) { payload.phone = profile.phone; if (profile.address) payload.address = profile.address; }
-    if (inTelegram) tg.sendData(JSON.stringify(payload));
-    else showNote('Sinov rejimi. Botga yuboriladi: ' + JSON.stringify(payload));
-  }
-  if (inTelegram) tg.MainButton.onClick(submit);
-  bar.onclick = submit;
-
-  loadProfile(function () { show('menu'); });
 })();
 </script>
 </body>
