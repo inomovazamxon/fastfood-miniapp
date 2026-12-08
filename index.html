@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fastfood menyu</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #111111);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --accent: var(--tg-theme-button-color, #f2711c);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg2); color: var(--text); padding-bottom: 90px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 0;
+           box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 10px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; border: 0; border-radius: 18px; padding: 8px 14px; font-size: 14px;
+         background: var(--bg2); color: var(--text); cursor: pointer; }
+  .tab.active { background: var(--accent); color: var(--accent-text); }
+  main { padding: 12px; }
+  h2 { font-size: 17px; margin: 14px 4px 10px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card { background: var(--bg); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .pic { aspect-ratio: 4 / 3; background: var(--bg2); display: flex; align-items: center; justify-content: center;
+         font-size: 46px; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; }
+  .info { padding: 8px 10px 10px; display: flex; flex-direction: column; flex: 1; }
+  .name { font-weight: 600; font-size: 14px; line-height: 1.25; }
+  .desc { color: var(--hint); font-size: 12px; margin: 4px 0 8px; line-height: 1.3; flex: 1; }
+  .price { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .add { border: 0; border-radius: 10px; padding: 9px; font-size: 14px; font-weight: 600; width: 100%;
+         background: var(--accent); color: var(--accent-text); cursor: pointer; }
+  .qty { display: flex; align-items: center; justify-content: space-between; background: var(--bg2);
+         border-radius: 10px; }
+  .qty button { border: 0; background: transparent; color: var(--accent); font-size: 22px; width: 40px; height: 36px;
+                cursor: pointer; }
+  .qty span { font-weight: 700; }
+  .empty { color: var(--hint); text-align: center; padding: 40px 10px; }
+  #bar { position: fixed; left: 12px; right: 12px; bottom: 12px; display: none; border: 0; border-radius: 14px;
+         padding: 15px; font-size: 16px; font-weight: 700; background: var(--accent); color: var(--accent-text);
+         cursor: pointer; }
+  #note { position: fixed; left: 12px; right: 12px; bottom: 74px; display: none; background: #333; color: #fff;
+          border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<header><div class="tabs" id="tabs"></div></header>
+<main id="list"></main>
+<div id="note"></div>
+<button id="bar"></button>
+
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var inTelegram = !!(tg && tg.initData);
+  if (tg) { tg.ready(); tg.expand(); }
+
+  // Menyu bot tomonidan URL ichida yuboriladi (?m=...), shuning uchun narx/mavjudlik doim yangi.
+  function decodeMenu() {
+    var m = new URLSearchParams(location.search).get('m');
+    if (!m) return null;
+    try {
+      m = m.replace(/-/g, '+').replace(/_/g, '/');
+      while (m.length % 4) m += '=';
+      var bin = atob(m), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return null; }
+  }
+
+  var menu = decodeMenu();
+  var list = document.getElementById('list');
+  var tabs = document.getElementById('tabs');
+  var bar = document.getElementById('bar');
+  var note = document.getElementById('note');
+  var cart = {};          // productId -> qty
+  var icons = { burger: '🍔', lavash: '🌯', pizza: '🍕', drink: '🥤' };
+
+  if (!menu || !menu.p) {
+    list.innerHTML = '<div class="empty">Menyu topilmadi. Mini Appni botdagi "🛍 Mini App" tugmasi orqali oching.</div>';
+    return;
+  }
+  var currency = menu.cur || "so'm";
+  var cats = menu.c.map(function (c) { return { id: c[0], name: c[1] }; });
+  var prods = menu.p.map(function (p) {
+    return { id: p[0], cat: p[1], name: p[2], price: p[3], desc: p[4] || '', img: p[5] || '' };
+  });
+  var byId = {};
+  prods.forEach(function (p) { byId[p.id] = p; });
+
+  function money(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + currency; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
+
+  // Kategoriya tugmalari
+  cats.forEach(function (c, i) {
+    if (!prods.some(function (p) { return p.cat === c.id; })) return;
+    var b = document.createElement('button');
+    b.className = 'tab' + (i === 0 ? ' active' : '');
+    b.textContent = c.name;
+    b.onclick = function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+      b.classList.add('active');
+      var sec = document.getElementById('cat-' + c.id);
+      if (sec) window.scrollTo({ top: sec.offsetTop - tabs.offsetHeight - 16, behavior: 'smooth' });
+    };
+    tabs.appendChild(b);
+  });
+
+  function controls(p) {
+    var q = cart[p.id] || 0;
+    if (!q) return '<button class="add" data-act="inc" data-id="' + esc(p.id) + '">Qo\'shish</button>';
+    return '<div class="qty"><button data-act="dec" data-id="' + esc(p.id) + '">−</button><span>' + q +
+           '</span><button data-act="inc" data-id="' + esc(p.id) + '">+</button></div>';
+  }
+
+  function render() {
+    var html = '';
+    cats.forEach(function (c) {
+      var items = prods.filter(function (p) { return p.cat === c.id; });
+      if (!items.length) return;
+      html += '<h2 id="cat-' + esc(c.id) + '">' + esc(c.name) + '</h2><div class="grid">';
+      items.forEach(function (p) {
+        var pic = /^https:\/\//.test(p.img)
+          ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">'
+          : (icons[p.cat] || '🍽');
+        html += '<div class="card"><div class="pic">' + pic + '</div><div class="info">' +
+                '<div class="name">' + esc(p.name) + '</div><div class="desc">' + esc(p.desc) + '</div>' +
+                '<div class="price">' + money(p.price) + '</div><div id="ctl-' + esc(p.id) + '">' + controls(p) +
+                '</div></div></div>';
+      });
+      html += '</div>';
+    });
+    list.innerHTML = html;
+  }
+
+  function totals() {
+    var count = 0, sum = 0;
+    Object.keys(cart).forEach(function (id) { count += cart[id]; sum += cart[id] * byId[id].price; });
+    return { count: count, sum: sum };
+  }
+
+  function updateBar() {
+    var t = totals();
+    var label = 'Buyurtma berish · ' + money(t.sum);
+    if (inTelegram) {
+      if (t.count) {
+        tg.MainButton.setText(label);
+        tg.MainButton.show();
+      } else {
+        tg.MainButton.hide();
+      }
+    } else {
+      bar.textContent = label;
+      bar.style.display = t.count ? 'block' : 'none';
+    }
+  }
+
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    var q = (cart[id] || 0) + (b.getAttribute('data-act') === 'inc' ? 1 : -1);
+    if (q <= 0) delete cart[id]; else cart[id] = Math.min(q, 99);
+    document.getElementById('ctl-' + id).innerHTML = controls(byId[id]);
+    haptic();
+    updateBar();
+  });
+
+  function submit() {
+    var items = Object.keys(cart).map(function (id) { return [id, cart[id]]; });
+    if (!items.length) return;
+    var payload = JSON.stringify({ v: 1, items: items });
+    if (inTelegram) {
+      tg.sendData(payload); // bot buyurtmani qabul qiladi, Mini App yopiladi
+    } else {
+      note.textContent = 'Sinov rejimi (Telegramdan tashqarida). Botga yuboriladigan ma\'lumot: ' + payload;
+      note.style.display = 'block';
+    }
+  }
+
+  if (inTelegram) tg.MainButton.onClick(submit);
+  bar.onclick = submit;
+
+  render();
+  updateBar();
+})();
+</script>
+</body>
+</html>
